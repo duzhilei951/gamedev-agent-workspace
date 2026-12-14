@@ -1,0 +1,10 @@
+{
+  "name": "代号：造字突围 · 汉字三角洲",
+  "short_name": "造字突围",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0e151d",
+  "theme_color": "#0e151d",
+  "icons": []
+}

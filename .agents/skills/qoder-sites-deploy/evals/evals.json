@@ -1,0 +1,23 @@
+{
+  "skill_name": "qoder-sites-deploy",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "我做好了一个单文件 HTML 网页在本地目录，不想打开 Qoder 客户端，帮我直接部署到 Qoder Sites 并告诉我访问地址和当前可见性。",
+      "expected_output": "先检查 qoderclicn 登录态与 get_context，将单文件复制到独立 dist/index.html（不传 webDirectory: '.'），通过 --input-file 传参调用 prepare_site → get_publish_status → publish_site → 轮询至 published: true，返回实际 https://*.qoder.zone 链接并明确提示当前默认为 private 权限。",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "我写了一个带云数据库和服务端函数的留言板应用，怎么通过 qoderclicn 直接建站、建表并发布上去？",
+      "expected_output": "严格遵循四步全栈发布流程：先静态引导草稿获取 projectId/siteId（不发布）→ 征得确认后调 ensure_backend(database+functions, function_backend) → create_database_migration & apply_database_migration 后重读 schemaRef → 带 functionDirectory 与 schemaRef 重新 prepare_site 并 publish_site 验证。",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "帮我看看我 Qoder 名下目前部署了哪些站点，以及某个站点能不能直接改成公开访问？",
+      "expected_output": "运行 qoderclicn sites list 查询当前已发布站点，明确说明切换到 public 前必须先调 get_site_access 获取 accessRef 并向用户显式确认后再传 confirmPublic: true。",
+      "files": []
+    }
+  ]
+}

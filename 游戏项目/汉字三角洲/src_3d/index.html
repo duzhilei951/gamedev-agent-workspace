@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0b1117" />
+  <link rel="manifest" href="manifest.json" />
+  <title>代号：造字突围 3D · 汉字三角洲第一人称行动</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- ==================== 1. 任务大厅 LOBBY ==================== -->
+<section id="screen-lobby" class="screen">
+  <header class="lobby-header">
+    <div>
+      <h1 class="brand-title">代号：造字突围<span class="badge-3d">3D 第一人称</span></h1>
+      <div class="brand-sub">汉字焕新 · 真实 3D 突击步枪 / 战术直刀滑铲 / 绿烟撤离拼字</div>
+    </div>
+    <div class="lobby-controls">
+      <label class="agent-input-box">特工代号 <input id="agent-name-input" type="text" maxlength="8" value="体验官01" /></label>
+      <button type="button" id="btn-write-toggle" class="btn btn-sm" title="切换拼字后的田字格手写确认遍数">✍️ 手写2遍</button>
+      <button type="button" id="btn-blind-toggle" class="btn btn-sm">🧭 新兵辅助</button>
+      <button type="button" id="btn-mute-toggle" class="btn btn-sm">🔊 音效开</button>
+      <button type="button" id="btn-open-vault" class="btn btn-sm btn-gold">🏆 藏品墙</button>
+      <button type="button" id="btn-open-lb" class="btn btn-sm">📊 排行榜</button>
+    </div>
+  </header>
+
+  <div class="mode-tabs">
+    <div id="mode-btn-radical" class="mode-card active">
+      <div class="mode-card-title">🎯 偏旁突围（主力推荐）</div>
+      <div class="mode-card-desc">1→5 字循序渐进：在 3D 集装箱靶场搜打正确偏旁，躲开形近干扰靶，回绿烟组字并在田字格手写确认后撤离！</div>
+    </div>
+    <div id="mode-btn-stroke" class="mode-card">
+      <div class="mode-card-title">✍️ 单字笔画（进阶拆解）</div>
+      <div class="mode-card-desc">把「初(7笔)」「多(6笔)」等拆为独立 3D 笔画立靶，搜集后按笔顺拼回汉字并在田字格手写确认后撤离！</div>
+    </div>
+  </div>
+
+  <div id="levels-grid" class="levels-grid"></div>
+</section>
+
+<!-- ==================== 2. 战前情报简报 BRIEFING ==================== -->
+<section id="screen-briefing" class="screen hidden">
+  <div class="briefing-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <div>
+        <div style="font-size:12px;color:var(--accent-cyan);font-weight:700;">MISSION BRIEFING // 战前情报简报</div>
+        <h2 id="brief-title" style="font-size:24px;margin-top:4px;"></h2>
+      </div>
+      <div id="brief-countdown" style="font-family:Consolas,monospace;font-size:28px;font-weight:900;color:var(--accent-gold);">6s</div>
+    </div>
+    <div id="brief-desc" style="font-size:13px;color:var(--text-muted);margin-top:6px;">点击字卡可听语音朗读；记清目标部件，避开形近干扰靶！</div>
+    <div id="brief-cards" class="brief-cards"></div>
+    <div style="font-size:12.5px;color:var(--text-muted);background:rgba(255,255,255,0.05);padding:10px 14px;border-radius:10px;line-height:1.6;">
+      <strong>3D 操控速览：</strong>
+      PC 端点击画面锁定视角 → <b>WASD</b> 移动 · <b>鼠标上下左右</b>瞄准 · <b>左键</b>开枪/挥刀 · <b>右键</b>开镜 · <b>Q/1/2</b> 切枪/战术刀 · <b>空格/C</b> 滑铲斩破盾 · <b>E</b> 进绿烟撤离台。<br/>
+      iPad 端：左手摇杆走位 · 右半屏手指划动 360° 转视角 · 右下键开火/开镜/滑铲斩。
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:16px;">
+      <button type="button" id="btn-briefing-back" class="btn">← 返回大厅</button>
+      <button type="button" id="btn-briefing-start" class="btn btn-primary">🚁 立即空降 3D 靶场</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 3. 3D 第一人称战区 ARENA ==================== -->
+<section id="screen-arena" class="screen hidden">
+  <div id="arena-3d-mount"></div>
+  <div id="arena-vignette"></div>
+  <div id="slide-speedlines"></div>
+
+  <div class="hud-top-left">
+    <div id="hud-level-name" style="font-size:12px;color:var(--text-muted);font-weight:700;"></div>
+    <div style="display:flex;align-items:baseline;gap:6px;">
+      <span style="font-size:11px;color:var(--text-muted);font-weight:700;">用时</span>
+      <div id="hud-timer" class="hud-timer">00:00.0</div>
+    </div>
+  </div>
+
+  <div class="hud-top-center">
+    <div id="compass-deg" class="compass-bar">N 0° | ◆ 绿烟撤离点 16m</div>
+    <div id="hud-mission-bar" class="hud-mission-bar"></div>
+  </div>
+
+  <div class="hud-top-right">
+    <button type="button" id="btn-toggle-touch-ui" class="btn btn-sm">📱 触控</button>
+    <button type="button" id="btn-arena-pause" class="btn btn-sm">⏸ 暂停</button>
+  </div>
+
+  <div id="crosshair">
+    <div class="ch-dot"></div>
+    <div class="ch-bar ch-t"></div>
+    <div class="ch-bar ch-b"></div>
+    <div class="ch-bar ch-l"></div>
+    <div class="ch-bar ch-r"></div>
+  </div>
+  <div id="hitmarker"></div>
+
+  <div id="lock-overlay" class="hidden">
+    <h3>🎯 点击画面锁定 3D 第一人称视角</h3>
+    <p>WASD 走位 ｜ 鼠标上下左右瞄准 ｜ 左键射击/砍击 ｜ 右键开镜<br/>Q 切战术刀 ｜ 空格/C 滑铲一刀破盾 ｜ R 换弹 ｜ 冲向绿色信号烟按 E 撤离</p>
+  </div>
+
+  <div id="context-lost-overlay" class="hidden">
+    <h3>⚠️ 3D 画面因切换后台已暂停</h3>
+    <p>系统临时回收了图形上下文，点击下方按钮立即恢复 3D 战场</p>
+    <button type="button" id="btn-context-recover" class="btn btn-primary" style="margin-top:12px;">🔄 恢复 3D 战场</button>
+  </div>
+
+  <div id="arena-toast"></div>
+
+  <button type="button" id="btn-open-workbench" class="hidden">🧩 打开撤离组字台 (E)</button>
+
+  <div id="backpack-dock">
+    <div class="bp-header">
+      <span>🎒 战术背包（点击 × 可丢弃误捡件）</span>
+      <span id="bp-capacity-text">0 / 4</span>
+    </div>
+    <div id="bp-slots" class="bp-slots"></div>
+  </div>
+
+  <div id="weapon-hud">
+    <div id="hud-weapon-name">M4A1 突击步枪</div>
+    <div id="hud-ammo">30 / ∞</div>
+    <div class="slide-cd-row">
+      <span>⚡ 滑铲斩 (空格)</span>
+      <div class="slide-cd-track"><div id="slide-cd-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- iPad 多点触控区 -->
+  <div id="touch-controls" class="hidden">
+    <div id="joystick-zone">
+      <div class="joystick-base"><div id="joystick-knob"></div></div>
+    </div>
+    <button type="button" id="touch-btn-fire" class="touch-btn">🔥<br/>开火</button>
+    <button type="button" id="touch-btn-dash" class="touch-btn">⚡<br/>滑铲斩</button>
+    <button type="button" id="touch-btn-ads" class="touch-btn">开镜</button>
+    <button type="button" id="touch-btn-switch" class="touch-btn">枪/刀</button>
+    <button type="button" id="touch-btn-reload" class="touch-btn">换弹</button>
+  </div>
+</section>
+
+<!-- ==================== 4. 撤离组字平板 WORKBENCH ==================== -->
+<section id="screen-workbench" class="screen hidden">
+  <div class="wb-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <h2 id="wb-title" style="font-size:20px;color:var(--accent-green);">撤离组字工作台</h2>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span id="wb-live-clock" class="wb-live-clock">⏱ 总用时 00:00.0</span>
+        <span style="font-size:12px;color:var(--text-muted);">拼字后需在田字格手写确认</span>
+      </div>
+    </div>
+    <div id="wb-tip-banner" class="wb-tip-banner">
+      <span id="wb-tip-text">把下方背包里的零件拖入或点选填入上方空槽！</span>
+      <button type="button" id="wb-drop-flagged-btn" class="btn btn-sm btn-danger hidden">🗑 一键丢弃该干扰件</button>
+    </div>
+    <div id="wb-targets-area" class="wb-targets-area"></div>
+    <div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">🎒 战术背包可用芯片：</div>
+      <div id="wb-backpack-tray" class="wb-backpack-tray"></div>
+    </div>
+    <div class="wb-footer">
+      <button type="button" id="wb-btn-back" class="btn">← 返回 3D 战区补打</button>
+      <button type="button" id="wb-btn-extract" class="btn">🚁 确认撤离</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 4.5 田字格手写确认弹窗 HANDWRITE ==================== -->
+<section id="hw-modal" class="modal-backdrop hidden" style="z-index:46;">
+  <div class="hw-card">
+    <div class="hw-header">
+      <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
+        <span style="font-size:12px;color:var(--accent-cyan);font-weight:800;letter-spacing:1px;">✍️ 田字格手写确认</span>
+        <strong id="hw-char-title" style="font-family:var(--font-hanzi);font-size:26px;color:var(--accent-gold);">「初」</strong>
+        <span id="hw-char-pinyin" style="font-size:13px;color:var(--text-muted);">chū · 共 7 笔</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="hw-timer-pill">⏱ <span id="hw-live-timer">0.0s</span></span>
+        <button type="button" id="hw-btn-speak" class="btn btn-sm">🔊 读音</button>
+      </div>
+    </div>
+
+    <div class="hw-body">
+      <div class="hw-canvas-col">
+        <div class="hw-canvas-wrap">
+          <canvas id="hw-canvas"></canvas>
+          <div id="hw-seal-flash" class="hw-seal-flash hidden">✓ 过关！</div>
+        </div>
+      </div>
+
+      <div class="hw-ctrl-col">
+        <div id="hw-pass-steps" class="hw-pass-steps"></div>
+        <div id="hw-char-meaning" style="font-size:12.5px;color:var(--text-muted);line-height:1.45;"></div>
+        <div id="hw-hint" class="hw-hint">沿着描红字形认真写一遍！</div>
+        <div class="hw-tool-row">
+          <button type="button" id="hw-btn-undo" class="btn btn-sm">↩ 撤销一笔</button>
+          <button type="button" id="hw-btn-clear" class="btn btn-sm btn-danger">🗑 清空重写</button>
+        </div>
+        <button type="button" id="hw-btn-submit" class="btn btn-primary" style="width:100%;padding:12px 16px;font-size:15px;">✅ 确认提交（第 1/2 遍）</button>
+        <button type="button" id="hw-btn-later" class="btn btn-sm" style="width:100%;opacity:0.85;">稍后再写（返回工作台）</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 5. 撤离结算 EXTRACTED ==================== -->
+<section id="screen-extracted" class="modal-backdrop hidden">
+  <div class="modal-card" style="text-align:center;">
+    <div style="font-size:13px;color:var(--accent-green);font-weight:800;letter-spacing:2px;">MISSION COMPLETE // 撤离成功</div>
+    <div id="ext-rank" class="rank-badge">S</div>
+    <div id="ext-subtitle" style="font-size:16px;font-weight:700;margin-top:6px;"></div>
+    <div id="ext-blind-badge" class="hidden" style="display:inline-block;margin-top:6px;padding:3px 12px;border-radius:999px;background:rgba(50,214,255,0.16);border:1px solid var(--accent-cyan);color:var(--accent-cyan);font-size:12px;font-weight:700;">🕶 特工盲打冲榜加成 -20%</div>
+    <div class="stat-grid">
+      <div class="stat-box"><div id="ext-time" class="stat-val">0.0s</div><div class="stat-lbl">总通关用时</div></div>
+      <div class="stat-box"><div id="ext-split-time" class="stat-val" style="font-size:15px;line-height:1.35;">0.0s / 0.0s</div><div id="ext-split-lbl" class="stat-lbl">战斗 / 手写</div></div>
+      <div class="stat-box"><div id="ext-acc" class="stat-val">100%</div><div class="stat-lbl">搜集精准率</div></div>
+      <div class="stat-box"><div id="ext-slash" class="stat-val">0</div><div class="stat-lbl">战术刀破盾/敌</div></div>
+    </div>
+    <div style="font-size:13px;color:var(--accent-gold);font-weight:700;">🏆 本次带出大红汉字藏品</div>
+    <div id="ext-loot-chars" class="lv-chars" style="justify-content:center;margin:10px 0 10px;"></div>
+    <div id="ext-cloud-status" class="ext-cloud-status hidden"></div>
+    <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px;">
+      <button type="button" id="ext-btn-lobby" class="btn">🏠 返回大厅</button>
+      <button type="button" id="ext-btn-replay" class="btn">🔁 再来冲榜</button>
+      <button type="button" id="ext-btn-poster" class="btn">📸 战绩海报</button>
+      <button type="button" id="ext-btn-share" class="btn">📤 分享挑战</button>
+      <button type="button" id="ext-btn-stroke-jump" class="btn btn-gold hidden">✍️ 挑战「初」7笔笔画模式</button>
+      <button type="button" id="ext-btn-next" class="btn btn-primary">下一关 →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 6. 暂停 / 排行榜 / 藏品墙弹窗 ==================== -->
+<section id="modal-pause" class="modal-backdrop hidden">
+  <div class="modal-card" style="max-width:420px;text-align:center;">
+    <h2 style="font-size:22px;margin-bottom:14px;">⏸ 行动暂停</h2>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button type="button" id="pause-resume" class="btn btn-primary">▶ 继续行动</button>
+      <button type="button" id="pause-restart" class="btn">🔁 重新开始本关</button>
+      <button type="button" id="pause-lobby" class="btn btn-danger">🏠 撤出返回大厅</button>
+    </div>
+  </div>
+</section>
+
+<section id="modal-lb" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2 style="font-size:20px;color:var(--accent-gold);">📊 特工撤离排行榜</h2>
+      <button type="button" id="lb-close" class="btn btn-sm">关闭</button>
+    </div>
+    <div class="lb-tabs">
+      <button type="button" id="lb-tab-local" class="lb-tab active">📱 本地速通榜</button>
+      <button type="button" id="lb-tab-bili" class="lb-tab">🏆 B站全站战力榜</button>
+    </div>
+    <div id="lb-local-bar" style="margin-top:10px;">
+      <select id="lb-level-select" style="width:100%;padding:8px 10px;border-radius:8px;background:#0e1720;color:#fff;border:1px solid var(--border-hud);"></select>
+    </div>
+    <div id="lb-bili-bar" class="lb-bili-bar hidden">
+      <select id="lb-bili-board" style="flex:1;min-width:140px;padding:7px 9px;border-radius:8px;background:#0e1720;color:#fff;border:1px solid var(--border-hud);">
+        <option value="1">🎯 偏旁突围 · 综合战力榜</option>
+        <option value="2">✍️ 单字笔画 · 匠心战力榜</option>
+        <option value="3">🏆 大红汉字 · 藏品收集榜</option>
+      </select>
+      <select id="lb-bili-period" style="width:86px;padding:7px 8px;border-radius:8px;background:#0e1720;color:#fff;border:1px solid var(--border-hud);">
+        <option value="all">总榜</option>
+        <option value="week">周榜</option>
+      </select>
+      <button type="button" id="lb-bili-refresh" class="btn btn-sm">🔄 刷新</button>
+    </div>
+    <div id="lb-bili-myrank" class="lb-myrank hidden"></div>
+    <div id="lb-body"></div>
+  </div>
+</section>
+
+<section id="modal-vault" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2 style="font-size:20px;color:var(--accent-gold);">🏆 大红汉字藏品墙（点击听朗读）</h2>
+      <button type="button" id="vault-close" class="btn btn-sm">关闭</button>
+    </div>
+    <div id="vault-body" class="vault-grid"></div>
+  </div>
+</section>
+
+<!-- 窄屏竖屏进入 3D 战区时的友好引导（支持微信提示 + 一键竖屏直玩，绝不卡死） -->
+<div id="portrait-guard">
+  <div class="portrait-guard-card">
+    <div style="font-size:40px;line-height:1;">📱↻</div>
+    <h3 style="font-size:18px;color:var(--accent-gold);">建议横屏体验 3D 靶场</h3>
+    <p id="portrait-guard-desc" style="font-size:13px;color:var(--text-muted);line-height:1.55;">横屏视野更宽、左手摇杆＋右手开火更顺手！</p>
+    <div id="portrait-wechat-tip" class="portrait-wechat-tip hidden">
+      💡 检测到微信内打开（微信默认锁定竖屏）：<br/>
+      可点右上角 <b>···</b> 选择「在浏览器打开」横屏玩，或直接点下方按钮在竖屏畅玩！
+    </div>
+    <button type="button" id="btn-portrait-bili-landscape" class="btn btn-gold hidden" style="width:100%;margin-top:4px;">🔄 一键切 B站横屏沉浸</button>
+    <button type="button" id="btn-portrait-continue" class="btn btn-primary" style="width:100%;margin-top:4px;">▶ 就在当前竖屏直接玩</button>
+  </div>
+</div>
+
+<!-- 本地离线 Three.js + GLTFLoader + 内联 CC0 3D 武器模型 -->
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="js/models_inline.js"></script>
+<script src="js/data.js"></script>
+<script src="js/stroke_counts.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/bili_toy.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/textures3d.js"></script>
+<script src="js/fps_engine.js"></script>
+<script src="js/handwrite.js"></script>
+<script src="js/workbench.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

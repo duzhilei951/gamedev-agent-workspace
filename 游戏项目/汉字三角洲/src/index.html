@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>代号：造字突围 · 汉字三角洲</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- 1. 任务大厅 LOBBY -->
+  <section id="screen-lobby" class="screen">
+    <header class="lobby-header">
+      <div class="brand-wrap">
+        <div class="brand-badge">字</div>
+        <div>
+          <h1 class="brand-title">代号：造字突围 <span style="font-size:12px;color:var(--accent-cyan);font-weight:600;">汉字版三角洲</span></h1>
+          <div class="brand-sub">搜集偏旁与笔画 · 滑铲劈开护盾靶 · 撤离台拼字入柜</div>
+        </div>
+      </div>
+      <div class="lobby-tools">
+        <label class="agent-input-box">
+          特工代号
+          <input id="input-player-name" type="text" maxlength="10" value="体验官01">
+        </label>
+        <button id="btn-open-vault" class="btn btn-gold">🏆 大红藏品墙</button>
+        <button id="btn-open-rank" class="btn btn-cyan">📊 排行榜</button>
+        <button id="btn-toggle-mute" class="btn">🔊 音效开</button>
+      </div>
+    </header>
+
+    <div class="mode-switch-grid">
+      <button id="mode-btn-radical" class="mode-card active" data-mode="radical">
+        <span class="mode-tag rec">主力推荐 · 偏旁部首</span>
+        <h2>偏旁突围（Radical Ops）</h2>
+        <p>1→5 字循序渐进！认清衣字旁/示字旁、刀/力、三点水/两点水等形近偏旁，抢先撤离组字。</p>
+      </button>
+      <button id="mode-btn-stroke" class="mode-card stroke-mode" data-mode="stroke">
+        <span class="mode-tag adv">进阶挑战 · 单字笔画</span>
+        <h2>单字笔画（Stroke Ops）</h2>
+        <p>拆解「初(7笔)」「多(6笔)」「明(8笔)」等高频汉字，战场收集基础笔画，回到田字格按笔顺拼装。</p>
+      </button>
+    </div>
+
+    <div class="lobby-options-bar">
+      <div class="toggle-group">
+        <span style="color:var(--text-muted);">作战辅助：</span>
+        <div class="pill-toggle">
+          <button id="opt-assist-on" class="active">新兵辅助（顶部显示拆解）</button>
+          <button id="opt-assist-blind">特工盲打（+20% 冲榜精神）</button>
+        </div>
+      </div>
+      <div style="font-size:12.5px;color:var(--text-muted);">
+        操作提示：电脑 <strong style="color:var(--text-main);">WASD移动 · 左键射击 · 空格/右键滑铲斩 · Q切刀 · E撤离</strong> ｜ iPad <strong style="color:var(--text-main);">双指同屏操作</strong>
+      </div>
+    </div>
+
+    <div id="levels-grid" class="levels-grid"></div>
+  </section>
+
+  <!-- 2. 战前情报简报 BRIEFING -->
+  <section id="screen-briefing" class="screen hidden">
+    <div class="briefing-panel">
+      <div class="briefing-head">
+        <div>
+          <div id="briefing-mode-tag" style="font-size:12px;color:var(--accent-cyan);font-weight:700;">偏旁突围行动</div>
+          <h2 id="briefing-title" style="margin:4px 0 2px;">行动01 · 初露锋芒</h2>
+          <div id="briefing-sub" style="font-size:13px;color:var(--text-muted);"></div>
+        </div>
+        <button id="btn-briefing-back" class="btn">返回大厅</button>
+      </div>
+
+      <div style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">
+        📌 <strong>战前记一记</strong>（点击字卡可听语音朗读；注意分辨容易混淆的干扰偏旁！）：
+      </div>
+
+      <div id="briefing-cards" class="briefing-cards"></div>
+
+      <div class="briefing-footer">
+        <div class="countdown-badge">
+          即将空降战区：<span id="briefing-countdown">6</span> 秒
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button id="btn-briefing-start" class="btn btn-primary" style="padding:10px 24px;font-size:16px;">🚀 立即跳伞入场</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 2.5D 战术竞技场 ARENA -->
+  <section id="screen-arena" class="screen hidden">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud-top">
+      <div class="hud-left-box">
+        <div id="hud-codename" class="hud-codename">行动01</div>
+        <div id="hud-timer" class="hud-timer">00:00.0</div>
+      </div>
+
+      <div id="hud-mission-bar" class="hud-mission-bar"></div>
+
+      <div class="hud-right-box">
+        <div class="hud-right-btns">
+          <button id="btn-toggle-touch-ui" class="btn btn-mini">🎮 触控面板</button>
+          <button id="btn-arena-mute" class="btn btn-mini">🔊</button>
+          <button id="btn-arena-pause" class="btn btn-mini btn-danger">⏸ 暂停</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="arena-toast" class="arena-toast hidden"></div>
+
+    <!-- 底部居中战术背包 -->
+    <div id="backpack-dock" class="backpack-dock">
+      <div class="backpack-header">
+        <span>🎒 战术背包 <strong id="bp-count-text" style="color:var(--accent-gold);">0/4</strong></span>
+        <span>点击红色 × 可丢弃误捡部件</span>
+      </div>
+      <div id="backpack-slots" class="backpack-slots"></div>
+    </div>
+
+    <!-- 多点触控层 -->
+    <div id="touch-controls" class="hidden">
+      <div id="joystick-zone" class="joystick-zone">
+        <div class="joystick-base">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+      <div class="action-zone">
+        <button id="touch-btn-switch" class="touch-btn touch-btn-switch" type="button">切刀</button>
+        <button id="touch-btn-dash" class="touch-btn touch-btn-dash" type="button">滑铲斩</button>
+        <button id="touch-btn-fire" class="touch-btn touch-btn-fire" type="button">射击</button>
+      </div>
+    </div>
+
+    <button id="btn-open-workbench" class="btn-open-workbench hidden" type="button">🧩 打开组字台 (E)</button>
+  </section>
+
+  <!-- 4. 撤离组字工作台 WORKBENCH -->
+  <section id="screen-workbench" class="screen hidden">
+    <div class="wb-panel">
+      <div class="wb-header">
+        <div>
+          <span style="font-size:12px;color:var(--accent-green);font-weight:700;">✅ 已进入中央撤离圈</span>
+          <h2 id="wb-title" style="margin:2px 0 0;font-size:19px;">撤离组字工作台</h2>
+        </div>
+        <div style="font-size:13px;color:var(--text-muted);">
+          支持 <strong style="color:var(--text-main);">拖动芯片</strong> 或 <strong style="color:var(--text-main);">先点芯片再点槽位</strong>
+        </div>
+      </div>
+
+      <div id="wb-tip-banner" class="wb-tip-banner">
+        <span id="wb-tip-text">把下方背包里的零件拖入或点选填入上方空槽！</span>
+        <button id="wb-drop-flagged-btn" class="btn btn-danger btn-mini hidden">丢弃该干扰件</button>
+      </div>
+
+      <div id="wb-targets-area" class="wb-targets-area"></div>
+
+      <div>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">🎒 背包零件区：</div>
+        <div id="wb-backpack-tray" class="wb-backpack-tray"></div>
+      </div>
+
+      <div class="wb-footer">
+        <button id="wb-btn-back" class="btn">⬅ 返回战区补打（保留已拼好进度）</button>
+        <button id="wb-btn-extract" class="btn btn-primary" style="padding:10px 24px;font-size:16px;">🚁 确认撤离（0/1）</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 撤离成功结算战报 EXTRACTED -->
+  <section id="screen-extracted" class="screen hidden">
+    <div class="extracted-panel">
+      <div id="ext-rank-badge" class="rank-badge rank-S">S</div>
+      <h2 id="ext-title" style="margin:4px 0;">撤离成功！大红汉字已入柜</h2>
+      <div id="ext-subtitle" style="font-size:13px;color:var(--text-muted);"></div>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <div id="ext-time" class="stat-val">00.0s</div>
+          <div class="stat-lbl">撤离总用时</div>
+        </div>
+        <div class="stat-box">
+          <div id="ext-acc" class="stat-val">100%</div>
+          <div class="stat-lbl">部件精准率</div>
+        </div>
+        <div class="stat-box">
+          <div id="ext-slash" class="stat-val">0</div>
+          <div class="stat-lbl">滑铲斩破敌</div>
+        </div>
+      </div>
+
+      <div style="font-size:13px;color:var(--accent-gold);font-weight:700;">✨ 本次带出的大红汉字藏品（点击可朗读）：</div>
+      <div id="ext-loot-row" class="loot-chars-row"></div>
+
+      <div id="ext-actions" style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;"></div>
+    </div>
+  </section>
+
+  <!-- 通用弹窗：暂停 / 排行榜 / 大红藏品墙 -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-title" style="margin:0;">弹窗</h3>
+        <button id="modal-close-btn" class="btn btn-mini">关闭</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="js/data.js" defer></script>
+  <script src="js/storage.js" defer></script>
+  <script src="js/audio.js" defer></script>
+  <script src="js/input.js" defer></script>
+  <script src="js/arena.js" defer></script>
+  <script src="js/workbench.js" defer></script>
+  <script src="js/main.js" defer></script>
+</body>
+</html>

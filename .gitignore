@@ -1,0 +1,13 @@
+# 凭据与本地状态（绝不入库）
+cos.conf
+.secrets.json
+.env
+*.secret
+# 本地同步与工具联接
+.sync_temp_dir/
+.workbuddy/
+# 过程产物与临时部署
+outputs/
+netlify-deploy/temp/
+node_modules/
+__pycache__/

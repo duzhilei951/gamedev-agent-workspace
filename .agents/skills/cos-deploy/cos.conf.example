@@ -1,0 +1,5 @@
+[common]
+secret_id = <你的SecretId>
+secret_key = <你的SecretKey>
+bucket = <你的存储桶名>
+region = <你的地域如ap-guangzhou>
